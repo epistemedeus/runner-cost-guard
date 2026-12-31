@@ -1,0 +1,11 @@
+name: Runtime choices
+on: push
+jobs:
+  build:
+    runs-on: ${{ vars.BUILD_RUNNER }}
+    steps:
+      - run: echo "Build"
+  bench:
+    runs-on: custom-linux-pool
+    steps:
+      - run: echo "Benchmark"

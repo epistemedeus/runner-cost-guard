@@ -1,0 +1,58 @@
+name: Runner Cost Guard
+author: Neomorphic LLC
+description: Compare GitHub Actions runner costs before merge. See which job, matrix or timeout drives the gross USD change.
+branding:
+  icon: dollar-sign
+  color: green
+inputs:
+  head:
+    description: Proposed workflow file relative to the workspace
+    required: true
+  base:
+    description: Previous workflow file relative to the workspace. Omit for a new workflow.
+    required: false
+    default: ''
+  visibility:
+    description: Use private or public pricing for both snapshots
+    required: true
+  limit:
+    description: Fail above this gross timeout increase per run in USD
+    required: false
+    default: ''
+  runs:
+    description: Assumed runs per month for the monthly delta
+    required: false
+    default: ''
+  seconds:
+    description: Also show a duration scenario in seconds per leg
+    required: false
+    default: ''
+outputs:
+  status:
+    description: ok, over or unresolved
+    value: ${{ steps.compare.outputs.status }}
+  base_usd:
+    description: Base gross USD per run at timeouts, empty if unresolved
+    value: ${{ steps.compare.outputs.base_usd }}
+  head_usd:
+    description: Proposed gross USD per run at timeouts, empty if unresolved
+    value: ${{ steps.compare.outputs.head_usd }}
+  delta_usd:
+    description: Signed timeout scenario change per run, empty if unresolved
+    value: ${{ steps.compare.outputs.delta_usd }}
+  monthly_delta_usd:
+    description: Timeout delta times runs, empty without runs or if unresolved
+    value: ${{ steps.compare.outputs.monthly_delta_usd }}
+runs:
+  using: composite
+  steps:
+    - id: compare
+      shell: bash
+      env:
+        RCG_HEAD: ${{ inputs.head }}
+        RCG_BASE: ${{ inputs.base }}
+        RCG_VISIBILITY: ${{ inputs.visibility }}
+        RCG_LIMIT: ${{ inputs.limit }}
+        RCG_RUNS: ${{ inputs.runs }}
+        RCG_SECONDS: ${{ inputs.seconds }}
+      run: python3 -I -S -B "$GITHUB_ACTION_PATH/guard.py" --action
